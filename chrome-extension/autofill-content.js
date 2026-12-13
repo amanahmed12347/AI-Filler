@@ -85,7 +85,8 @@
     if (value.trim() === '') return false;
     if (typeOf(element) !== 'select-one' || element.selectedIndex !== 0) return true;
     const option = element.options[0];
-    // A disabled, default first option with prompt text cannot be a manual selection.
+    // Some sites omit value="" on their initial Select... prompt.
+    if (option && !option.hasAttribute('value') && /^(?:select|choose)[.…]*$/i.test(text(option.label))) return false;
     return !(option?.disabled && option.defaultSelected &&
       /^(?:[-–—]+\s*)?(?:(?:please\s+)?(?:select|choose)(?:\s+(?:an?|your)\s+[a-z][a-z -]*)?)\s*(?:[.\u2026-]+)?$/i.test(text(option.label)));
   }
@@ -119,6 +120,8 @@
   let operation;
   let attempted = new Set();
   let writing = false;
+  let pending;
+  let lifetime = new AbortController();
   let observer;
   let observerLimit;
   let changed = false;
@@ -167,7 +170,7 @@
 
   function scan(run, previousRun, append = false) {
     disconnect();
-    if (!append) unmark();
+    if (!append) { unmark(); lifetime.abort(); finishDropdown(true); lifetime = new AbortController(); }
     changed = false;
     const previous = previousRun === operation ? snapshot : null;
     const previousNodes = previousRun === operation ? known : null;
@@ -186,7 +189,10 @@
     for (const root of roots(document)) {
       if (observedRoots.length >= 30) break;
       observedRoots.push(root);
-      for (const element of root.querySelectorAll('fieldset,[role="radiogroup"],[role="group"],input,textarea,select,[contenteditable],[role="combobox"]')) {
+      for (const element of root.querySelectorAll('fieldset,[role="radiogroup"],[role="group"],input,textarea,select,[contenteditable],' + advanced.selector)) {
+        if (element.matches('input') && (element.closest('[role=listbox]') || element.matches('[role=searchbox][aria-controls]'))) continue;
+        if (element.matches('[role=listbox]') && element.id &&
+            root.querySelector('[aria-controls~="' + CSS.escape(element.id) + '"],[aria-owns~="' + CSS.escape(element.id) + '"]')) continue;
         const group = advanced && element.closest(advanced.groupSelector);
         if (advanced && element.matches('input[type=radio],input[type=checkbox]') && group &&
             advanced.describe(group, labelOf)) continue;
@@ -214,13 +220,20 @@
           known.set(element, { fieldId, status });
           rows.push({ fieldId, label, status, type: type || 'unsupported', reason, skipReason });
         };
+        const custom = !element.matches('select') && element.matches(advanced.selector);
+        if (custom && (!element.matches('[aria-controls],[aria-owns],[aria-expanded],[role=listbox]') ||
+            !advanced.describe(element, labelOf))) {
+          addRow(labelOf(element), 'SKIPPED', null, 'combobox', 'No supported listbox binding');
+          continue;
+        }
         const control = advanced?.describe(element, labelOf);
         if (control) {
           const label = text(control.label);
           const options = choiceRows(control);
           const manual = !advanced.enabled(element) || restricted(element, label) ||
             control.options.some(option => restricted(option.node, option.label) || personal.test(words(option.value)));
-          const ambiguous = !label || options.length === 0 || options.length > 30 ||
+          const ambiguous = !label || (!custom && options.length === 0) || options.length > (custom ? 300 : 30) ||
+            new TextEncoder().encode(JSON.stringify(options)).length > 20480 ||
             options.some(invalidOption) ||
             new Set(options.map(option => normalize(option.label))).size !== options.length ||
             new Set(options.map(option => option.value)).size !== options.length;
@@ -292,11 +305,66 @@
     });
   }
 
+  const manualValidation = (reason, written) => ({
+    status: 'REVIEW', reason: (written ? 'After filling: ' : 'Before filling: ') + reason + ' Check manually.',
+    written,
+  });
+
+  // Chromium can log a pattern compilation error yet return valid=true.
+  // Compile for syntax only. Leave matching and type semantics to the browser.
+  function validateField(element, intended, written) {
+    const reject = reason => manualValidation(reason, written);
+    try {
+      const input = element.tagName === 'INPUT';
+      if (input && ['text', 'search', 'tel', 'url', 'email', 'password'].includes(element.type) &&
+          element.hasAttribute('pattern')) {
+        try {
+          new RegExp(element.getAttribute('pattern'), 'v');
+        } catch {
+          return reject('The website pattern is invalid or unsupported with the v flag.');
+        }
+      }
+      let control = element;
+      if (!written) {
+        control = element.ownerDocument.createElement(element.tagName);
+        if (input) control.type = element.type;
+        for (const attribute of ['min', 'max', 'step', 'pattern', 'minlength', 'maxlength', 'multiple', 'required']) {
+          if (element.hasAttribute(attribute)) control.setAttribute(attribute, element.getAttribute(attribute));
+        }
+        control.value = intended;
+        if (control.value !== intended) return reject('The browser changed the proposed value.');
+      }
+      const validity = control.validity;
+      if (!validity.valid) {
+        if (validity.patternMismatch) return reject('The value does not match the website pattern.');
+        if (validity.typeMismatch) return reject('The value is not a valid ' + element.type + ' entry.');
+        if (validity.rangeOverflow || validity.rangeUnderflow) return reject('The value is outside the allowed range.');
+        if (validity.stepMismatch) return reject('The value does not match the required step.');
+        if (validity.customError) return reject('The website rejected the value.');
+        if (validity.valueMissing) return reject('A required value is missing.');
+        return reject('The browser rejected the value.');
+      }
+      if ((element.maxLength >= 0 && intended.length > element.maxLength) ||
+          (element.minLength >= 0 && intended.length < element.minLength)) {
+        return reject('The value is outside the allowed length.');
+      }
+      if (element.type === 'url' && !/^https?:\/\//i.test(intended)) return reject('Only HTTP or HTTPS links are supported.');
+      return null;
+    } catch (error) {
+      return reject(error instanceof SyntaxError ? 'Browser validation encountered an invalid expression.' :
+        'Browser constraint validation could not be completed.');
+    }
+  }
+
   async function apply(run, mapping) {
     const entry = snapshot.get(mapping?.fieldId);
     if (run !== operation || !entry || !['MATCHED', 'GENERATED', 'PENDING_APPROVAL'].includes(mapping.status)) return 'STALE';
     const { element, field, raw } = entry;
     if (!sameMetadata(element, field)) return 'STALE';
+    if (field.type === 'combobox') {
+      if (pending?.node !== element || !pending.control) return 'STALE';
+      return applyChoice({ ...entry, control: pending.control }, mapping);
+    }
     if (entry.control) return applyChoice(entry, mapping);
     if (!eligible(element) || ambiguousBinding(element) || currentValue(element) !== raw || hasExistingValue(element) ||
         labelOf(element) !== field.label || typeOf(element) !== field.type ||
@@ -313,17 +381,8 @@
       if (JSON.stringify(options) !== JSON.stringify(field.options) || matches.length !== 1 ||
           matches[0].label !== mapping.optionLabel) return 'STALE';
     } else {
-      const owner = element.ownerDocument;
-      const control = owner.createElement(element.tagName);
-      if (element.tagName === 'INPUT') control.type = field.type;
-      for (const attribute of ['min', 'max', 'step', 'pattern', 'minlength', 'maxlength', 'multiple']) {
-        if (element.hasAttribute(attribute)) control.setAttribute(attribute, element.getAttribute(attribute));
-      }
-      control.value = intended;
-      if (control.value !== intended || !control.validity.valid ||
-          (element.maxLength >= 0 && intended.length > element.maxLength) ||
-          (element.minLength >= 0 && intended.length < element.minLength) ||
-          (field.type === 'url' && !/^https?:\/\//i.test(intended))) return 'REVIEW';
+      const issue = validateField(element, intended, false);
+      if (issue) return issue;
     }
     if (field.type === 'contenteditable') {
       element.textContent = intended;
@@ -336,13 +395,57 @@
     element.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     element.dispatchEvent(new Event('change', { bubbles: true }));
     await settleRender();
+    if (field.type === 'select-one') {
+      const next = [...element.getRootNode().querySelectorAll('select')].find(node =>
+        element.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING && visible(node));
+      if (next && !optionsOf(next).length && !next.value) {
+        await advanced.waitFor(next, () => optionsOf(next).length && !next.disabled, lifetime.signal, 900);
+      }
+    }
     const reflected = element.dataset.fixtureStateId;
     const rendered = reflected ? document.getElementById(reflected)?.textContent : intended;
     const optionVerified = element.tagName !== 'SELECT' ||
-      optionsOf(element).some(option => option.value === intended && option.label === mapping.optionLabel);
-    const valid = field.type === 'contenteditable' || element.validity.valid;
+      (element.selectedOptions.length === 1 && text(element.selectedOptions[0].label) === mapping.optionLabel &&
+      optionsOf(element).some(option => option.value === intended && option.label === mapping.optionLabel));
+    if (field.type !== 'contenteditable') {
+      const issue = validateField(element, intended, true);
+      if (issue) return issue;
+    }
     return eligible(element) && labelOf(element) === field.label && sameMetadata(element, field) && optionVerified &&
-      currentValue(element) === intended && valid && rendered === intended ? 'VERIFIED' : 'FAILED';
+      currentValue(element) === intended && rendered === intended ? 'VERIFIED' : 'FAILED';
+  }
+
+  function finishDropdown(rollback) {
+    const session = pending;
+    pending = null;
+    advanced.close(session, rollback);
+    return !session?.opened || !advanced.visibleList(session.node);
+  }
+
+  async function prepareDropdown({ fieldId, query }) {
+    const entry = snapshot.get(fieldId);
+    if (pending || !entry || entry.field.type !== 'combobox') return { reason: 'Stale dropdown' };
+    const { element, field } = entry;
+    const signal = lifetime.signal;
+    const safe = input => !signal.aborted && element.isConnected && advanced.enabled(element) &&
+      !ambiguousBinding(element) && !restricted(element, field.label) && sameMetadata(element, field) &&
+      labelOf(element) === field.label && (!input || !restricted(input, labelOf(input)));
+    if (!safe() || advanced.describe(element, labelOf)?.current.length !== 0) return { reason: 'Dropdown changed or populated' };
+    const session = pending = { node: element, query };
+    const reason = await advanced.open(session, signal, safe, labelOf);
+    if (reason || !safe()) return { reason: reason || 'Dropdown changed' };
+    const control = advanced.describe(element, labelOf);
+    const options = choiceRows(control);
+    if (!options.length || options.length > 300 || new TextEncoder().encode(JSON.stringify(options)).length > 20480 ||
+        options.some(option => invalidOption(option) || option.label.length > 200) ||
+        control.options.some(option => ambiguousBinding(option.node) || restricted(option.node, option.label) ||
+          personal.test(words(option.value))) ||
+        new Set(options.map(option => normalize(option.label))).size !== options.length ||
+        new Set(options.map(option => option.value)).size !== options.length) return { reason: 'Unsafe or ambiguous options' };
+    // Keep the closed scan snapshot intact. Otherwise closing a no-match
+    // menu looks like a new field and requeues it on every discovery pass.
+    session.control = control;
+    return { options };
   }
 
   async function applyChoice({ element, field, control: original }, mapping) {
@@ -350,20 +453,30 @@
     const control = advanced.describe(element, labelOf);
     if (!control || text(control.label) !== field.label || control.type !== field.type ||
         control.controlText !== original.controlText ||
-        control.current.length || !sameChoices(control.options, original.options)) return 'STALE';
+        (control.current.length && !(pending?.search === element && element.value === pending.query &&
+          !advanced.listFor(element)?.querySelector('[aria-selected=true]'))) || !sameChoices(control.options, original.options)) return 'STALE';
     const option = control.options.find(candidate => candidate.value === mapping.suggestedValue &&
       candidate.label === mapping.optionLabel);
     if (!option || ambiguousBinding(element) || ambiguousBinding(option.node) || restricted(element, field.label) || restricted(option.node, option.label)) return 'REVIEW';
     control.apply(option);
     await settleRender();
     if (field.type === 'combobox') {
-      const triggerRetained = element.isConnected && advanced.enabled(element) && sameMetadata(element, field) &&
-        text(labelOf(element)) === field.label && normalize(element.textContent) === normalize(option.label);
-      const selected = option.node.isConnected && option.node.getAttribute('aria-selected') === 'true';
-      // Some supported listboxes unmount on selection. Verify the settled trigger in that case.
-      const closed = !option.node.isConnected && element.getAttribute('aria-expanded') === 'false' &&
-        !element.getRootNode().getElementById(element.getAttribute('aria-controls'));
-      return triggerRetained && (selected || closed) ? 'VERIFIED' : 'FAILED';
+      const retained = () => {
+        if (!element.isConnected || !advanced.enabled(element) || !sameMetadata(element, field) ||
+            labelOf(element) !== field.label) return false;
+        const list = advanced.listFor(element);
+        const selected = [...list?.querySelectorAll('[role=option][aria-selected=true]') ?? []];
+        const displayed = element.matches('input') ? element.value : element.textContent;
+        const labelMatches = normalize(displayed) === normalize(option.label);
+        if (selected.length) return selected.length === 1 &&
+          normalize(selected[0].getAttribute('aria-label') || selected[0].textContent) === normalize(option.label) &&
+          (list === element || labelMatches || element.matches('input') && !element.value);
+        return labelMatches && !advanced.visibleList(element) && element.getAttribute('aria-expanded') === 'false' &&
+          (pending?.search !== element || element.value !== pending.query || element.dataset.value === option.value);
+      };
+      if (!await advanced.waitFor(element.getRootNode(), retained, lifetime.signal, 650)) return 'FAILED';
+      await settleRender();
+      return retained() ? 'VERIFIED' : 'FAILED';
     }
     const current = advanced.describe(element, labelOf);
     return current?.current.length === 1 && current.current[0] === option.value &&
@@ -381,7 +494,14 @@
     }
     if (message.run === operation && message.type === 'DIRECT_CHANGES') { reply({ changed }); return false; }
     if (message.run === operation && message.type === 'MARK_DIRECT') { reply(mark(message.fieldId)); return false; }
-    if (message.run === operation && message.type === 'END_DIRECT') { unmark(); disconnect(); reply(true); return false; }
+    if (message.run === operation && message.type === 'OPEN_DIRECT') {
+      prepareDropdown(message).then(reply, () => reply({ reason: 'Could not inspect dropdown' }));
+      return true;
+    }
+    if (message.run === operation && message.type === 'CLOSE_DIRECT') {
+      reply(finishDropdown(message.rollback)); return false;
+    }
+    if (message.run === operation && message.type === 'END_DIRECT') { lifetime.abort(); finishDropdown(true); unmark(); disconnect(); reply(true); return false; }
     if (message.type === 'WRITE_DIRECT') {
       if (writing || message.run !== operation || attempted.has(message.mapping?.fieldId)) { reply('STALE'); return false; }
       writing = true;

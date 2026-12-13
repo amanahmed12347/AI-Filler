@@ -15,7 +15,7 @@ const registry = {
   phone: ['phone', 'phone number', 'phonenumber', 'telephone', 'telephone number', 'mobile',
     'mobile number', 'mobilenumber', 'contact number', 'contact phone', 'cell phone', 'cellphone',
     'cell', 'phone no', 'tel'],
-  currentLocation: ['current location', 'currentlocation', 'current city', 'currentcity',
+  currentLocation: ['current location', 'currentlocation', 'current city', 'current city of residence', 'current location city', 'currentcity',
     'city of residence', 'residential city', 'present location', 'current residence',
     'where do you currently live', 'location'],
   city: ['city', 'town', 'city name'],
@@ -104,7 +104,7 @@ const registry = {
   workModes: ['preferred work mode', 'preferred work arrangement', 'work arrangement', 'work mode',
     'work style', 'remote hybrid preference'],
   preferredLocations: ['preferred location', 'preferred job location', 'preferred work location',
-    'preferred city', 'desired location', 'job location preference', 'location preference',
+    'preferred city', 'preferred job city', 'preferred work city', 'preferred locations', 'preferred job locations', 'desired location', 'job location preference', 'location preference',
     'locations preferred'],
   noticePeriodDays: ['notice period days', 'notice period in days', 'notice period',
     'availability notice'],
@@ -198,6 +198,10 @@ function exactKey(field, label, hint) {
   const tokenKey = autocomplete[token];
   if (tokenKey && labelKey && tokenKey !== labelKey) {
     return { blocked: ['NEEDS_REVIEW', 'Field label and autocomplete are inconsistent.'], strategy: 'conflict', keys: [labelKey, tokenKey] };
+  }
+  if (['preferredLocations', 'currentLocation'].includes(nameKey) &&
+      ['currentLocation', 'preferredLocations'].includes(labelKey) && nameKey !== labelKey) {
+    return { blocked: ['NEEDS_REVIEW', 'Location hints conflict.'], strategy: 'conflict', keys: [labelKey, nameKey] };
   }
   if (labelKey) return { keys: [labelKey], exact: true, strategy: 'label', current: /\bcurrent\b/u.test(hint) };
   if (tokenKey) return { keys: [tokenKey], exact: true, strategy: 'autocomplete', current: /\bcurrent\b/u.test(hint) };

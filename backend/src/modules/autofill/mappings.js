@@ -51,7 +51,7 @@ export function localMapping(item) {
   if (!facts.length) return unavailable(field, 'NOT_AVAILABLE', missingNote(item), extra);
   if (!item.exact || item.generated) return null;
   if ((facts.length > 1 || item.overflow) && field.choice) {
-    const unique = facts.map(fact => ({ fact, option: optionValue(field, fact.value) }))
+    const unique = facts.map(fact => ({ fact, option: optionValue(field, fact.value, undefined, fact.key) }))
       .filter(entry => entry.option && compatible(field, entry.fact.value));
     if (unique.length === 1) return mapped(field, unique[0].option, 1, 'MATCHED',
       { ...extra, candidate: unique[0].fact.key });
@@ -59,7 +59,7 @@ export function localMapping(item) {
   if (facts.length > 1 || item.overflow) {
     return unavailable(field, 'NEEDS_REVIEW', 'Multiple saved facts could apply.', extra);
   }
-  const option = optionValue(field, facts[0].value);
+  const option = optionValue(field, facts[0].value, undefined, facts[0].key);
   if (!compatible(field, facts[0].value) || !option) {
     return unavailable(field, 'NEEDS_REVIEW',
       'The saved ' + keyWords(facts[0].key) + ' value does not match a unique supported option or control.',
@@ -146,7 +146,7 @@ function verify(row, item) {
       !compatible(field, fact.value)) {
     return unavailable(field, 'NEEDS_REVIEW', 'The claimed profile match could not be verified.');
   }
-  const option = optionValue(field, fact.value, row.optionLabel);
+  const option = optionValue(field, fact.value, row.optionLabel, fact.key);
   if (!option || (field.choice ? (row.optionLabel !== option.optionLabel ||
       ![option.value, option.optionLabel, fact.value].includes(row.suggestedValue))
     : !equalValue(row.suggestedValue, fact.value, fact.key))) {

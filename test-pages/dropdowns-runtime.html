@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><title>Application | Synthetic dropdown checks</title>
+<style>body{font:17px system-ui;margin:2rem auto;width:660px;color:#193552}label,section{display:block;margin:14px}input,select,button,[role=option]{font:inherit;padding:5px;margin-left:12px}button{background:#eef7ff;border:1px solid #aac;border-radius:5px}</style>
+<h1>Application · Fictional candidate</h1>
+<form>
+<label>First name<input name="first"></label>
+<label>Email<input id="legacy" type="email" pattern="[a-z.-]+@example[.]test"></label>
+<label>Email<input id="broken" type="email" pattern="[abc"></label>
+<label>Email<input id="wrong" type="email" pattern=".+@company[.]test"></label>
+<label>Email<input id="valid" type="email" pattern="[a-z.\-]+@example[.]test"></label>
+<label>First name<input id="invalidEmail" type="email"></label>
+<label>Email<input id="late" type="email" oninput="this.pattern='[a-z-]+'"></label>
+<label>Country<select id="nation"><option>Select...</option><option value="91">India</option></select></label>
+<label>State<select id="region"><option value="">Select…</option></select></label>
+<section>Current location <button type="button" role="combobox" aria-label="Current location" aria-expanded="false" aria-controls="cities" id="here">Select...</button>
+<div role="listbox" hidden id="cities"><div role="option" data-value="41">Chennai</div><div role="option" data-value="42">Bengaluru, Karnataka</div></div></section>
+<section>Preferred job city <button type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Preferred job city" aria-controls="jobs" id="job">Choose</button>
+<div hidden id="jobs" role="listbox"><input type="search" aria-label="Find city"></div></section>
+<label>University<input id="school" role="combobox" aria-autocomplete="list" aria-controls="schools" aria-expanded="false"></label>
+<div hidden role="listbox" id="schools"></div>
+<section>Work arrangement<div tabindex="0" role="listbox" aria-label="Work arrangement" id="modes">
+<div role="option" aria-selected="false">Onsite</div><div role="option" aria-selected="false">Remote</div></div></section>
+<section id="shadow"></section>
+<label>City (no match)<select aria-label="City" id="missing"><option value="">Select...</option><option>Delhi</option></select></label>
+<label>Country<select id="existing"><option>Canada</option><option>India</option></select></label>
+<label>Gender<select id="manual"><option value="">Select...</option><option>Other</option></select></label>
+<section>City (unavailable) <button type="button" id="unmatched" role="combobox" aria-label="City" aria-expanded="false" aria-controls="other">Select...</button>
+<div hidden role="listbox" id="other"><div role="option">Pune</div></div></section>
+<label>Phone<input name="phone"></label><button>Submit</button>
+</form>
+<script>
+window.eventsLog=[];
+const log=value=>eventsLog.push(value);
+document.querySelector('form').onsubmit=e=>{e.preventDefault();log('submit')};
+document.querySelector('[name=first]').onchange=()=>log('first');
+document.querySelector('[name=phone]').onchange=()=>log('phone');
+nation.onchange=()=>{log('country');setTimeout(()=>region.add(new Option('Karnataka','KA')),180)};
+region.onchange=()=>log('state');
+unmatched.onclick=()=>{log('open:unmatched');other.hidden=false;unmatched.setAttribute('aria-expanded','true')};
+unmatched.onkeydown=e=>{if(e.key==='Escape'){log('close:unmatched');other.hidden=true;unmatched.setAttribute('aria-expanded','false')}};
+other.onclick=()=>log('incorrect');
+modes.onclick=e=>{e.target.setAttribute('aria-selected','true');e.target.style.background='#cee';log('mode')};
+shadow.attachShadow({mode:'open'}).innerHTML='<label>Degree<select style="font:inherit"><option value="">Select...</option><option value="8">Bachelor of Science</option></select></label>';
+shadow.shadowRoot.querySelector('select').onchange=()=>log('degree');
+for (const node of [here,job,school]) {
+ const list=document.getElementById(node.getAttribute('aria-controls'));
+ node.onclick=()=>{log('open:'+node.id);list.hidden=false;node.setAttribute('aria-expanded','true')};
+ const search=node===school?node:list.querySelector('input');
+ if(search) search.oninput=()=>{
+   log('search:'+search.value);
+   if(search.value!==(node===school?'Example College':'Bombay'))return;
+   setTimeout(()=>{const option=document.createElement('div');option.role='option';option.textContent=node===school?'Example College':'Mumbai';list.append(option)},95);
+ };
+ list.onclick=e=>{
+   if(e.target.role!=='option')return;
+   log('select:'+e.target.textContent);
+   e.target.setAttribute('aria-selected','true');
+   if(node===school)node.value=e.target.textContent;else node.textContent=e.target.textContent;
+   list.hidden=true;node.setAttribute('aria-expanded','false');
+ };
+}
+</script>

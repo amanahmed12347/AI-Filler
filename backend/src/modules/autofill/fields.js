@@ -33,7 +33,7 @@ function boundedText(value, max, required = false) {
 }
 
 function optionRows(input, type) {
-  const limit = ['select', 'select-one'].includes(type) ? 300 : 30;
+  const limit = ['select', 'select-one', 'combobox', 'listbox'].includes(type) ? 300 : 30;
   if (!Array.isArray(input) || input.length > limit) fail(422, 'Invalid field options.');
   const rows = input.map(option => {
     validateKeys(option, ['label', 'value']);
@@ -121,11 +121,46 @@ export function exclusion(field, allowPopulated = false) {
   return null;
 }
 
-export function optionValue(field, fact, claimedLabel) {
+const indianCities = [
+  ['bengaluru', 'bangalore', 'karnataka'], ['mumbai', 'bombay', 'maharashtra'],
+  ['chennai', 'madras', 'tamil nadu'], ['kolkata', 'calcutta', 'west bengal'],
+  ['gurugram', 'gurgaon', 'haryana'],
+];
+const degrees = [
+  ['bsc', 'bachelor of science'], ['msc', 'master of science'],
+  ['btech', 'bachelor of technology'], ['mtech', 'master of technology'],
+  ['mba', 'master of business administration'],
+];
+function equivalent(value, source) {
+  const name = normalize(value).replace(/[.,()]/gu, ' ').replace(/\s+/gu, ' ').trim();
+  if (['city', 'currentLocation', 'preferredLocations', 'workLocation', 'educationLocation'].includes(source)) {
+    for (const [city, alias, state] of indianCities) {
+      if ([city, alias].some(base => ['', ' india', ' ' + state, ' ' + state + ' india']
+        .some(suffix => name === base + suffix))) return city;
+    }
+  }
+  if (source === 'degree') {
+    for (const [short, full] of degrees) {
+      if (name === full || name.replaceAll(' ', '') === short) return short;
+    }
+  }
+  return null;
+}
+
+export function optionValue(field, fact, claimedLabel, source) {
   if (!field.choice) return claimedLabel == null ? { value: fact } : null;
   const key = normalize(fact);
-  const matches = field.options.filter(option => option.value.trim() !== '' &&
-    (normalize(option.label) === key || normalize(option.value) === key));
+  const available = field.options.filter(option => option.value.trim() !== '');
+  let matches = available.filter(option => normalize(option.label) === key);
+  if (!matches.length) {
+    const alias = equivalent(fact, source);
+    if (alias) matches = available.filter(option => equivalent(option.label, source) === alias);
+  }
+  // Opaque IDs can identify an option for writing but cannot establish its meaning.
+  if (!matches.length && /^[a-z]+(?:[ -][a-z]+)*$/iu.test(key)) {
+    matches = available.filter(option => normalize(option.value) === key &&
+      (!equivalent(fact, source) || equivalent(option.label, source) === equivalent(fact, source)));
+  }
   if (matches.length !== 1 || (claimedLabel != null && matches[0].label !== claimedLabel)) return null;
   if (field.options.filter(option => option.value === matches[0].value).length !== 1) return null;
   return { value: matches[0].value, optionLabel: matches[0].label };

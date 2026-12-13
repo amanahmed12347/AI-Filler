@@ -42,6 +42,7 @@ async function toolbar(browser, page, worker) {
   };
 }
 
+const dropdowns = process.env.AI_FILLER_DROPDOWNS === '1';
 const mode = process.env.AI_FILLER_LEVER_FIXTURE === 'screenshot' ? 'screenshot' :
   process.env.AI_FILLER_LEVER_FIXTURE === '1' ? 'lever' : 'standard';
 const lever = mode !== 'standard';
@@ -49,7 +50,7 @@ const lever = mode !== 'standard';
 test('native toolbar authorizes and sequentially fills a recruitment form with AI disabled', { timeout: 90000 }, async t => {
   const origin = 'http://127.0.0.1:5173';
   const fixture = origin + '/extension-fixtures/recruitment.html';
-  const source = mode === 'screenshot' ? '../../test-pages/lever-screenshot-runtime.html' :
+  const source = dropdowns ? '../../test-pages/dropdowns-runtime.html' : mode === 'screenshot' ? '../../test-pages/lever-screenshot-runtime.html' :
     mode === 'lever' ? '../../test-pages/lever-mapping-runtime.html' : '../../test-pages/recruitment-runtime.html';
   const file = await readFile(new URL(source, import.meta.url), 'utf8');
   const storageDir = await mkdtemp(join(tmpdir(), 'filler-runtime-'));
@@ -68,7 +69,7 @@ test('native toolbar authorizes and sequentially fills a recruitment form with A
   const store = await createPersistence(db);
   const saved = await store.createProfile({
     fullName: 'Taylor Example', firstName: 'Taylor', email: 'synthetic@example.test', phone: '+1 555 010 2300',
-    address: { country: 'Canada', city: 'Ottawa' }, ...(lever ? { currentLocation: 'Ottawa',
+    address: dropdowns ? {country:'India', region:'Karnataka', city:'Bangalore'} : { country: 'Canada', city: 'Ottawa' }, ...(dropdowns ? {currentLocation:'Bangalore'} : {}), ...(lever ? { currentLocation: 'Ottawa',
       linkedinUrl: 'https://example.test/network', githubUrl: 'https://example.test/code', portfolioUrl: 'https://example.test/work' } : {}), professionalSummary: 'Builds accessible web tools.',
   });
   await store.withProfileWrite(saved.publicId, async ops => {
@@ -76,7 +77,7 @@ test('native toolbar authorizes and sequentially fills a recruitment form with A
     await ops.create('WorkExperience', { company: 'Example Studio', jobTitle: 'Developer', isCurrent: true });
     await ops.create('Skill', { name: 'TypeScript' });
     if (lever) await ops.create('WorkExperience', { company: 'Past Internship', jobTitle: 'Intern', isCurrent: false });
-    await ops.updateJobPreferences({ workModes: ['remote'], ...(lever ? { preferredLocations: [{ location: 'Toronto', priority: 1 }] } : {}) });
+    await ops.updateJobPreferences({ workModes: ['remote'], ...(dropdowns ? {preferredLocations:[{location:'Bombay', priority:1}]} : {}), ...(lever ? { preferredLocations: [{ location: 'Toronto', priority: 1 }] } : {}) });
   });
   runtime = await startServer({ host: '127.0.0.1', port: 8082, mongoUri, frontendOrigin: origin, storageDir },
     { connect: async () => db, initialize: async () => store, ai: { readiness: () => ({ state: 'missing' }),
@@ -133,6 +134,17 @@ test('native toolbar authorizes and sequentially fills a recruitment form with A
     };
   });
   const [page] = browser.pages();
+  const errors = [];
+  if (dropdowns) {
+    const diagnostics = await browser.newCDPSession(page);
+    await diagnostics.send('Runtime.enable');
+    await diagnostics.send('Log.enable');
+    diagnostics.on('Runtime.exceptionThrown', ({ exceptionDetails: e }) =>
+      errors.push(e.exception?.description || e.text));
+    diagnostics.on('Log.entryAdded', ({ entry }) => {
+      if (/pattern attribute|invalid regular expression/i.test(entry.text)) errors.push(entry.text);
+    });
+  }
   await page.route(fixture, route => route.fulfill({ contentType: 'text/html', body: file }));
   await page.goto(fixture);
   const popup = await toolbar(browser, page, worker);
@@ -142,7 +154,7 @@ test('native toolbar authorizes and sequentially fills a recruitment form with A
     return result.value;
   };
   const wait = async predicate => {
-    for (let i = 0; i < 75; i++) {
+    for (let i = 0; i < 155; i++) {
       const result = await predicate();
       if (result) return result;
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -177,10 +189,11 @@ test('native toolbar authorizes and sequentially fills a recruitment form with A
   }
   const ended = await wait(async () => {
     const reply = await evaluate("chrome.runtime.sendMessage({type:'DIRECT_STATUS'})");
+    if (reply.data?.state === 'FAILED') assert.fail(JSON.stringify(reply.data));
     return reply.data?.state === 'COMPLETED' && reply.data;
   });
   const trace = await worker.evaluate(() => globalThis.runtimeTrace);
-  const output = fileURLToPath(new URL('../../.local/evidence/' + (mode === 'screenshot' ? 'lever-screenshot-runtime' :
+  const output = fileURLToPath(new URL('../../.local/evidence/' + (dropdowns ? 'dropdowns' : mode === 'screenshot' ? 'lever-screenshot-runtime' :
     mode === 'lever' ? 'lever-mapping-runtime' : 'recruitment-runtime') + '/', import.meta.url));
   await mkdir(output, { recursive: true });
   await writeFile(join(output, 'runtime-trace.json'), JSON.stringify({ trace, rows: ended.rows }, null, 2));
@@ -192,13 +205,43 @@ test('native toolbar authorizes and sequentially fills a recruitment form with A
   assert.ok(trace.find(item => item.stage === 'profile' && item.ok && item.revisionPresent));
   assert.ok((await page.evaluate(() => window.__aiFillerActive)).includes('true'));
   assert.equal(await page.locator('[data-ai-filler-active]').count(), 0);
-  assert.equal(await page.locator('[name=first]').evaluate(element => element.style.outline), '');
+  assert.equal(await page.locator(lever ? '[name=name]' : '[name=first]').evaluate(element => element.style.outline), '');
   assert.equal(trace.filter(item => item.stage === 'match').every(item => item.fields.length === 1 && !item.ai), true);
   const scan = trace.find(item => item.stage === 'scan');
   const revealed = new Set(scan.rows.filter(row => row.skipReason === 'Control hidden during scan').map(row => row.fieldId));
   const writes = trace.filter(item => item.stage === 'write').map(item => item.id);
   const staticWrites = writes.filter(fieldId => !revealed.has(fieldId));
   assert.deepEqual(staticWrites, scan.order.filter(fieldId => staticWrites.includes(fieldId)));
+  if (dropdowns) {
+    const events = await page.evaluate(() => window.eventsLog);
+    await writeFile(join(output, 'events.json'), JSON.stringify(events));
+    const values = await page.locator('input[type=email]').evaluateAll(nodes => nodes.map(n => n.value));
+    const validation = { errors, values, results: ended.rows.slice(1, 7).map(({status, reason}) => ({status, reason})) };
+    await writeFile(join(output, 'validation.json'), JSON.stringify(validation, null, 2));
+    assert.deepEqual(errors, []);
+    const email = 'synthetic@example.test';
+    assert.deepEqual(values, ['', '', '', email, '', email]);
+    assert.deepEqual(validation.results.map(row => row.status), ['REVIEW', 'REVIEW', 'REVIEW', 'VERIFIED', 'REVIEW', 'REVIEW']);
+    for (const i of [0, 1]) assert.match(validation.results[i].reason, /Before filling: .*pattern is invalid/);
+    assert.match(validation.results[2].reason, /does not match the website pattern/);
+    assert.match(validation.results[5].reason, /After filling: .*pattern is invalid/);
+    assert.equal(await page.locator('#legacy').getAttribute('pattern'), '[a-z.-]+@example[.]test');
+    assert.equal(await page.locator('#valid').evaluate(n => n.validity.valid), true);
+    assert.deepEqual(events, ['first', 'country', 'state', 'open:here', 'select:Bengaluru, Karnataka',
+      'open:job', 'search:Bombay', 'select:Mumbai', 'open:school', 'search:Example College',
+      'select:Example College', 'mode', 'degree', 'open:unmatched', 'close:unmatched', 'phone']);
+    for (const [selector, value] of Object.entries({
+      '#nation': '91', '#region': 'KA', '#school': 'Example College', '#shadow select': '8',
+      '#missing': '', '#existing': 'Canada', '#manual': '', '[name=phone]': '+1 555 010 2300',
+    })) assert.equal(await page.locator(selector).inputValue(), value);
+    assert.equal(await page.locator('#unmatched').textContent(), 'Select...');
+    assert.equal(ended.rows.filter(row => row.status === 'REVIEW' && row.label === 'City').length, 2);
+    assert.equal(await page.locator('#here').textContent(), 'Bengaluru, Karnataka');
+    assert.equal(await page.locator('#job').textContent(), 'Mumbai');
+    assert.equal(await page.locator('#modes [aria-selected=true]').textContent(), 'Remote');
+    assert.equal(ended.rows.filter(row => row.status === 'VERIFIED').length, 10);
+    return;
+  }
   if (lever) {
     const expected = {
       name: 'Taylor Example', email: 'synthetic@example.test', phone: '+1 555 010 2300',

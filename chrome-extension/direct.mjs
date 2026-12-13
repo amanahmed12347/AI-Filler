@@ -261,6 +261,37 @@ async function activeDocument(id, run) {
   return Boolean(tab?.active && tab.url === run.url && (!run.authorization || sites.get(id) === run.authorization));
 }
 
+async function prepareChoice(id, run, row, selected) {
+  const field = run.fields.find(item => item.fieldId === row.fieldId);
+  if (!field || field.type !== 'combobox') return true;
+  // A lookup without choices supplies a search term only. The live choices
+  // must pass a second, independent local analysis before a direct write.
+  const [lookup] = await analyze([{ ...field, type: 'text', options: undefined }], run.controller.signal);
+  await checkFresh(run);
+  if (!await activeDocument(id, run)) run.controller.abort();
+  if (run.controller.signal.aborted) return false;
+  if (lookup?.strategy === 'excluded' || lookup?.strategy === 'conflict') {
+    row.status = 'REVIEW';
+    row.reason = lookup.note;
+    return false;
+  }
+  const query = verifiedMapping(lookup) ? String(lookup.suggestedValue) : '';
+  const result = await tell(id, run.documentId, { type: 'OPEN_DIRECT', run: run.id, fieldId: field.fieldId, query });
+  if (!result?.options || (selected && JSON.stringify(result.options) !== JSON.stringify(field.options))) {
+    row.status = 'STALE';
+    row.reason = result?.reason || 'Options changed since review';
+    return false;
+  }
+  field.options = result.options;
+  return true;
+}
+
+async function closeChoice(id, run, row) {
+  if (row.type !== 'combobox' || run.controller.signal.aborted) return;
+  const closed = await tell(id, run.documentId, { type: 'CLOSE_DIRECT', run: run.id, rollback: row.status !== 'VERIFIED' });
+  if (!closed) throw new Error('Local dropdown remained open. Close it before retrying.');
+}
+
 async function writeMatches(id, run, selected) {
   let steps = 0;
   while (!run.controller.signal.aborted && records.get(id) === run) {
@@ -283,10 +314,14 @@ async function writeMatches(id, run, selected) {
       row.diagnostic = { order: ++run.sequence, ai: 'Not requested' };
       await publish(id, run);
       await markField(id, run, row.fieldId);
-      await matchField(id, run, row);
+      if (await prepareChoice(id, run, row, false)) await matchField(id, run, row);
+    } else if (selected && !await prepareChoice(id, run, row, true)) {
+      run.mappings.delete(selected);
+      selected = undefined;
     }
     const mapping = run.mappings.get(row.fieldId);
     if ((!selected && mapping?.channel !== 'direct') || !mapping) {
+      await closeChoice(id, run, row);
       run.current = null;
       await publish(id, run);
       if (run.controller.signal.aborted || records.get(id) !== run) break;
@@ -305,10 +340,17 @@ async function writeMatches(id, run, selected) {
     row.attempted = true;
     try {
       const outcome = await tell(id, run.documentId, { type: 'WRITE_DIRECT', run: run.id, mapping });
-      row.status = ['VERIFIED', 'REVIEW', 'STALE'].includes(outcome) ? outcome : 'FAILED';
+      if (outcome?.status === 'REVIEW' && typeof outcome.reason === 'string') {
+        row.status = 'REVIEW';
+        row.reason = outcome.reason;
+        row.diagnostic = { ...row.diagnostic, reason: outcome.reason, validation: 'Manual verification required',
+          write: outcome.written ? 'Attempted' : 'Blocked by live revalidation' };
+      } else row.status = ['VERIFIED', 'REVIEW', 'STALE'].includes(outcome) ? outcome : 'FAILED';
     } catch { row.status = 'FAILED'; }
+    await closeChoice(id, run, row);
+    if (row.type === 'combobox' && row.status === 'FAILED') row.reason = 'Selection was not retained';
     row.diagnostic ??= { order: ++run.sequence, ai: 'Previously reviewed' };
-    row.diagnostic.write = row.status === 'STALE' || row.status === 'REVIEW' ? 'Blocked by live revalidation' : 'Attempted';
+    row.diagnostic.write ??= row.status === 'STALE' || row.status === 'REVIEW' ? 'Blocked by live revalidation' : 'Attempted';
     row.diagnostic.verification = row.status;
     if (row.status === 'VERIFIED') delete row.reason;
     run.mappings.delete(row.fieldId);

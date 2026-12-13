@@ -306,6 +306,8 @@ test(autofillOnly ? 'MongoDB-backed Chromium autofill, review, authorization, re
   await click('start');
   await status('Finished processing.');
   assert.equal(await fixture.locator('#react-value').textContent(), 'Synthetic');
+  assert.equal(await fixture.locator('select').inputValue(), 'r');
+  assert.equal(await fixture.locator('#react-mode').textContent(), 'r');
   await diagnostic('sequential-react-diagnostics');
   await fixture.goto(frontendOrigin + '/extension-fixtures/recruitment.html');
   await fixture.bringToFront();

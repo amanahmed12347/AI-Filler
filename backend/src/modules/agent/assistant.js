@@ -117,7 +117,7 @@ function verifyProposal(row, item) {
     return { value: composed(generated, fact), reason: 'Composed from a verified saved fact.' };
   }
   if (!compatible(field, fact.value)) return undefined;
-  const option = optionValue(field, fact.value, row.optionLabel);
+  const option = optionValue(field, fact.value, row.optionLabel, fact.key);
   if (!option || executable.test(String(option.value))) return undefined;
   if (field.choice) {
     if (row.optionLabel !== option.optionLabel ||
