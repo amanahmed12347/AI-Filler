@@ -1,0 +1,35 @@
+:root {
+  --color-parchment-cream: #f5f4df;
+  --color-carbon-ink: #0e1620;
+  --color-pale-sky: #c1dfef;
+  --color-shadow-khaki: #abab9c;
+  --color-electric-blue: #007ae5;
+  --color-deep-cobalt: #1c3f99;
+  --color-outlined-action: #083e6f;
+  --color-sunset-orange: #eb6110;
+  --color-peach-glow: #ffd9c9;
+  --color-signal-blue: #319fff;
+
+  --font-heading: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-body: "Inter Variable", Inter, system-ui, sans-serif;
+  --text-caption: 0.75rem;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-body-large: 1.125rem;
+  --text-section: 1.75rem;
+  --text-heading: clamp(2.5rem, 5vw, 4rem);
+  --weight-body: 450;
+  --weight-heading: 500;
+
+  --space-8: 8px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-56: 56px;
+  --space-80: 80px;
+  --radius-card: 16px;
+  --radius-button: 8px;
+  --content-width: 1200px;
+  --hairline: color-mix(in srgb, var(--color-carbon-ink) 20%, transparent);
+}

@@ -1,0 +1,3 @@
+# Design system implementation
+
+The supplied Joby reference guides the warm cream canvas, Carbon Ink display type, thin borders and 16px surfaces. Inter Display remains the heading font. Pale Sky serves secondary information and feedback. Outlined Action marks secondary controls and links, and Carbon Ink fills primary buttons. The approved workspace layouts guide side-by-side identity and photo, paired form fields and the demo review column. The bundled Refero form guidance informed native labels, visible focus and error placement after live Refero search returned a subscription error. [Reference](../design-reference/joby-aviation-reference.md)

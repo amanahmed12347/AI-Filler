@@ -1,0 +1,5 @@
+# Phase 11 report
+
+The extension foundation implements the MV3 action popup, worker, status-only API client and local fixture handshake. Frontend and backend remain loopback services. The extension uses native browser APIs and adds no npm dependencies. Phase 12 covers form detection and local autofill after approval.
+
+The 98 backend and five frontend tests passed. The three deterministic extension tests and two unpacked Chromium checks passed. The build and both audits passed. Full screen-reader and real third-party autofill verification remain open. Phase 11 brings the project to 12 of 16 phases (75%). The original 20 planning files and Joby reference matched their stored hashes. The backend build inventory remains 38 business operations. MongoDB used the existing project's port 27019 and browser test data lived in a temporary dedicated database. Browser verification used Playwright Chromium 159.0.8154.6. The app was restored after the isolated offline and synthetic-profile check. [Verification](11-automated-testing-and-browser-verification.md) · [Screenshots](12-screenshot-inventory.md)

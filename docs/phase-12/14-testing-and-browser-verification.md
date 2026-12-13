@@ -1,0 +1,5 @@
+# Testing and browser verification
+
+Phase 9's 99 checks included the frontend connection test. The unchanged backend baseline is 98. Phase 12 browser scenarios use synthetic data and isolated local storage. See the Phase 11 reconciliation and the completion report for actual results. [Phase 11 reconciliation](../phase-11/01-phase-10-verification-reconciliation.md)
+
+98 backend tests, five frontend tests and five extension tests passed, including two unpacked Chromium runs. The production build passed and both audits reported zero vulnerabilities. Final suites reported zero failures or skips. Chromium 159.0.8154.6 exercised native text and select writes, React state verification, stop before approval, stale-value protection, retry, clear, unsupported-page rejection, extension Origin restrictions and preservation of existing values. The earlier concurrent backend run exceeded a PDF extraction deadline. The serial rerun passed. Toolbar placement, mid-write cancellation timing and full screen-reader testing remain unverified.

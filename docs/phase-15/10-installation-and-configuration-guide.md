@@ -1,0 +1,7 @@
+# Installation and configuration guide
+
+Use Node.js 24, npm, a local MongoDB replica set named aiFiller, and Playwright Chromium for unpacked tests. Install both dependency trees with npm ci using their lockfiles. Express binds to 127.0.0.1:8082 and Vite to 127.0.0.1:5173. Use 27018 for MongoDB when available or configure a separate authorized port in both MONGODB_URI and MONGODB_LOCAL_PORT. Use the backend environment example and keep real values in an ignored local file. AI and Atlas are optional. [Startup and shutdown](../../README.md)
+
+The archive excludes portable developer binaries. Install Node 24 and MongoDB separately on a new machine. Follow the README replica-set instructions using your installed mongod binary and a fresh data directory. Create backend/.env from the example or supply local overrides in your shell. Run npm ci in each package. For extension browser tests, run node frontend/node_modules/playwright-core/cli.js install chromium at the project root. Start the backend and frontend, open the local workspace, and load the chrome-extension directory as an unpacked extension. Use Ctrl+C for the app processes and stop only the MongoDB instance you started.
+
+[Node download](https://nodejs.org/en/download) · [MongoDB Windows installation](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-on-windows/) · [Load an unpacked extension](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)

@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Synthetic Lever-style application</title>
+<h1>Application for a software engineer</h1>
+<form>
+  <fieldset><legend>Personal information</legend>
+    <label>Full name* <input name="name" aria-label="Full name* (required)" required></label>
+    <label>Email* <input name="email" type="email" aria-label="Email* (required)" required></label>
+    <label>Phone* <input name="phone" type="tel" aria-label="Phone* (required)" required></label>
+    <label>Current location: <input name="currentLocation"></label>
+    <label>Current company: <input name="currentCompany"></label>
+    <label id="current-title-row" hidden>Current job title: <input name="currentTitle"></label>
+    <label>LinkedIn URL: <input name="linkedIn" type="url"></label>
+    <label>GitHub URL: <input name="github" type="url"></label>
+    <label>Other website: <input name="otherWebsite" type="url"></label>
+    <label>Preferred job location <select name="preferredLocation"><option value="">Select a location</option><option>Toronto</option><option>Ottawa</option></select></label>
+    <label>Opportunity Location Id <input name="opportunityLocationId"></label>
+    <label>Professional headline <input name="headline"></label>
+    <label>First name <input name="prefilled" value="Already entered"></label>
+  </fieldset>
+  <label>Phone number <input name="disabledPhone" disabled></label>
+  <label>Current location <input name="readOnlyLocation" readonly></label>
+  <label>Age <input name="age" type="number"></label>
+  <label>Upload résumé <input name="resume" type="file"></label>
+  <label for="duplicate-email">Email</label><label for="duplicate-email">A different label</label><input id="duplicate-email" type="email">
+  <div role="combobox" aria-label="Other locations">Closed widget</div>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+const form = document.querySelector('form');
+form.elements.currentCompany.addEventListener('input', () => {
+  document.querySelector('#current-title-row').hidden = false;
+});
+for (let i = 0; i < 25; i++) {
+  const hidden = document.createElement('input');
+  hidden.type = 'hidden';
+  hidden.name = 'trackingField' + i;
+  form.append(hidden);
+}
+form.addEventListener('submit', event => { event.preventDefault(); form.dataset.submitted = 'yes'; });
+</script>
+</html>

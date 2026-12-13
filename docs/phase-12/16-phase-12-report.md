@@ -1,0 +1,5 @@
+# Phase 12 report
+
+Phase 12 adds local-only direct autofill to the unpacked extension, reusing the existing backend analyzer. The frontend adds a native fixture and a React-controlled fixture. The backend defines a narrow extension Origin allowance for local matching. The public API inventory remains 38 operations. No dependencies were added.
+
+98 backend tests, five frontend tests and five extension tests passed, including two unpacked Chromium runs. The production build passed and both audits reported zero vulnerabilities. The 20 planning documents and original Joby reference matched their baseline hashes. The isolated regression environment used the project's loopback replica set on port 27019 because another process occupied 27018. The popup was exercised as an unpacked Chromium extension document. Toolbar placement, full screen-reader use, live providers, Atlas and real third-party autofill remain unverified. Progress is 13 of 16 phases (81.25%). Phase 13 covers dynamic forms and AI-assisted extension fallbacks after approval. [Verification](14-testing-and-browser-verification.md) · [Screenshots](15-screenshot-inventory.md)

@@ -1,0 +1,25 @@
+# Screenshot inventory
+
+Edge screenshots show synthetic records. Images are stored under the local evidence directory.
+
+- [01-empty-profile.png](../../.local/evidence/phase-10/01-empty-profile.png)
+- [02-create-profile.png](../../.local/evidence/phase-10/02-create-profile.png)
+- [03-profile-workspace.png](../../.local/evidence/phase-10/03-profile-workspace.png)
+- [04-education.png](../../.local/evidence/phase-10/04-education.png)
+- [05-experience.png](../../.local/evidence/phase-10/05-experience.png)
+- [06-skills.png](../../.local/evidence/phase-10/06-skills.png)
+- [07-projects.png](../../.local/evidence/phase-10/07-projects.png)
+- [08-certifications.png](../../.local/evidence/phase-10/08-certifications.png)
+- [09-profile-photo.png](../../.local/evidence/phase-10/09-profile-photo.png)
+- [10-job-preferences.png](../../.local/evidence/phase-10/10-job-preferences.png)
+- [11-private-preference.png](../../.local/evidence/phase-10/11-private-preference.png)
+- [12-resume-upload.png](../../.local/evidence/phase-10/12-resume-upload.png)
+- [13-resume-vault.png](../../.local/evidence/phase-10/13-resume-vault.png)
+- [14-resume-preview-consent.png](../../.local/evidence/phase-10/14-resume-preview-consent.png)
+- [15-extracted-data-review.png](../../.local/evidence/phase-10/15-extracted-data-review.png)
+- [16-import-result.png](../../.local/evidence/phase-10/16-import-result.png)
+- [17-demo-form.png](../../.local/evidence/phase-10/17-demo-form.png)
+- [18-autofill-analysis.png](../../.local/evidence/phase-10/18-autofill-analysis.png)
+- [19-assistant-proposals.png](../../.local/evidence/phase-10/19-assistant-proposals.png)
+- [20-mobile-profile.png](../../.local/evidence/phase-10/20-mobile-profile.png)
+- [21-mobile-resume.png](../../.local/evidence/phase-10/21-mobile-resume.png)

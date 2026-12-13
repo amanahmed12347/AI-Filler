@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AI Filler</title><link rel="stylesheet" href="popup.css"></head>
+<body><main>
+<header><h1><img src="assets/icon32.png" width="28" height="28" alt="">AI Filler</h1><button id="refresh" class="quiet">Refresh</button></header>
+<dl class="connection" aria-label="Local connection" aria-live="polite">
+<div><dt>Backend</dt><dd id="backend">Checking…</dd></div>
+<div><dt>Database</dt><dd id="database">—</dd></div>
+<div><dt>Saved profile</dt><dd id="profile">—</dd></div>
+</dl>
+<p id="status" role="status"></p>
+<section id="direct" aria-labelledby="direct-heading">
+<h2 id="direct-heading">Current website</h2>
+<p id="website" class="website" role="status">Checking the active tab…</p>
+<p id="website-help" hidden>Authorizing this page starts autofill for verified saved matches.</p>
+<dl class="counts" aria-label="Autofill progress">
+<div><dd id="count-detected">0</dd><dt>Detected</dt></div>
+<div><dd id="count-filled">0</dd><dt>Verified filled</dt></div>
+<div><dd id="count-pending">0</dd><dt>Pending review</dt></div>
+</dl>
+<p id="current-field" role="status"></p>
+<p id="direct-status" role="status">Checking the active tab…</p>
+<button id="website-authorize" class="primary" hidden>Authorize this page</button>
+<button id="direct-start" class="primary" disabled>Start Autofill</button>
+<div class="actions">
+<button id="direct-stop" hidden>Stop</button>
+<button id="direct-retry" hidden>Retry</button>
+<button id="direct-clear" hidden>Clear</button>
+</div>
+</section>
+<details id="ai-review">
+<summary>Intelligent Autofill</summary>
+<p id="ai-model"></p>
+<p id="ai-fallback"></p>
+<p id="ai-setup">For AI suggestions, configure a provider, model and key in the backend environment, then restart Express. Direct matching is available locally.</p>
+<p id="ai-scan" hidden>Start Autofill to identify fields for AI review.</p>
+<div id="ai-controls" hidden>
+<p>AI receives the eligible questions below and relevant saved facts. Assistant requests include your instruction and optional job description.</p>
+<ul id="ai-fields"></ul>
+<label for="ai-kind">Review type</label>
+<select id="ai-kind"><option value="autofill">Unresolved fields</option><option value="assistant">Assistant instruction</option></select>
+<div id="assistant-fields" hidden>
+<label for="ai-instruction">Instruction</label><textarea id="ai-instruction" maxlength="1000"></textarea>
+<label for="ai-job">Job description (optional)</label><textarea id="ai-job" maxlength="3000"></textarea>
+</div>
+<label><input type="checkbox" id="ai-consent"> I authorize this request to the displayed provider and model.</label>
+<label id="ai-fallback-control" hidden><input type="checkbox" id="ai-fallback-consent"> Allow this request to go to the displayed OpenRouter model if Gemini is unavailable.</label>
+<button id="ai-request" disabled>Request suggestions</button>
+</div>
+</details>
+<details id="result-review" hidden open><summary>Results</summary><ul id="direct-results" aria-label="Field outcomes"></ul></details>
+<details id="field-review" hidden open><summary>Review</summary><ul id="direct-review" aria-label="Fields requiring review"></ul></details>
+<details id="assistant-panel"><summary>AI Assistant <span id="assistant">—</span></summary><button id="assistant-open">Open assistant controls</button></details>
+<p id="ai-summary" role="status"></p>
+<details class="diagnostics"><summary>Diagnostics</summary><p>Autofill AI <span id="autofill">—</span></p><button id="fixture">Test active fixture</button><p id="fixture-status" role="status"></p></details>
+<footer><button id="workspace">Open Workspace</button></footer>
+</main><script type="module" src="popup.js"></script></body></html>

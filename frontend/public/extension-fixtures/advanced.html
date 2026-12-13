@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Advanced autofill fixture</title>
+<main><h1>Advanced autofill fixture</h1>
+<form>
+<fieldset><legend>Preferred work mode</legend>
+<label><input type="radio" name="mode" value="r">Remote</label>
+<label><input type="radio" name="mode" value="o">Onsite</label>
+</fieldset>
+<fieldset><legend>Preferred employment type</legend>
+<label><input type="checkbox" name="employment" value="perm">Full-time</label>
+<label><input type="checkbox" name="employment" value="temp">Contract</label>
+</fieldset>
+<fieldset><legend>Work authorization</legend>
+<label><input type="checkbox" name="legal" value="yes">Authorized</label>
+</fieldset>
+<button type="button" role="combobox" aria-label="Work arrangement" aria-expanded="true" aria-controls="choices">Choose</button>
+<div id="choices" role="listbox" aria-label="Available work arrangements">
+<button type="button" role="option" aria-selected="false" data-value="remote">Remote</button>
+<button type="button" role="option" aria-selected="false" data-value="onsite">Onsite</button>
+<button type="button" role="option" aria-selected="false" data-value="hybrid" disabled>Hybrid</button>
+</div>
+<label id="email-label">Email address <input id="email" type="email" autocomplete="email"></label>
+<label>Describe your professional background <textarea id="professional"></textarea></label>
+<label>Explain your professional experience <textarea id="assistant-answer"></textarea></label>
+<label>Summarize your professional background <textarea id="assistant-approved"></textarea></label>
+<div id="nested"></div>
+<button id="replace-email" type="button">Replace email field</button>
+<button id="add-location" type="button">Show another field</button>
+<button>Submit fixture</button>
+</form></main>
+<script src="advanced.js"></script></html>

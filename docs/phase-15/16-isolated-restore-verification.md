@@ -1,0 +1,5 @@
+# Isolated restore verification
+
+Extract the archive into an empty directory and compare every file against the JSON inventory before installing dependencies. Run npm ci separately in backend and frontend. Run against a dedicated local test replica and disposable private storage, then verify the successful production build, app readiness and browser workflows. The external receipt records the exact restoration results.
+
+The isolated restore passed 98 backend, five frontend, and six extension tests, with zero failures or skips. Both lockfile installs succeeded without copying installed modules. Vite, Express and MongoDB readiness were verified, the restored production build passed, and the full-system browser scenario passed from the restored directory. The restored workspace is C:/MERNSTACK- Projects/AI-Filler-Releases/v1.0.0/restore-verified. The companion verification directory contains the retained logs. Runtime source had no hardcoded path to the original checkout. Test services were stopped after verification.

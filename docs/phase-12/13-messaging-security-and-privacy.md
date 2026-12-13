@@ -1,0 +1,3 @@
+# Messaging security and privacy
+
+The existing popup sender and loopback permissions are retained. The manifest public key pins the development extension ID and does not act as a secret. The browser Origin allowlist is limited to local matching. It does not authenticate native processes on the same machine. No provider authorization or arbitrary URL is accepted. [Manifest key](https://developer.chrome.com/docs/extensions/reference/manifest/key) · [Extension network requests](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests) · [Input event](https://developer.mozilla.org/en-US/docs/Web/API/Element/input_event)

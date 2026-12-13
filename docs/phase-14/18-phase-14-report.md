@@ -1,0 +1,7 @@
+# Phase 14 report
+
+Phase 14 verifies profile creation, résumé review and import, local and mocked-AI browser autofill, assistant decisions, restart persistence and cascade deletion in one browser scenario. The approval freshness correction adds no dependency or business operation.
+
+98 backend, five frontend, and six extension tests passed in final suites, including two unpacked Chromium scenarios. The React production build passed and both npm audits reported zero vulnerabilities. Browser tests used Microsoft Edge for the workspace and Playwright Chromium 159.0.8154.6 for the extension. Phase 9's historical count of 99 included a frontend connection check. The backend baseline remains 98 and the API inventory remains 38. Phase 14 source changes are in the profile availability route, extension API and operation code, integrated browser scenario and workspace setup helper. No dependencies were added. [Assertion matrix](14-integration-coverage-matrix.md) · [Performance](12-performance-and-reliability.md) · [Screenshots](16-screenshot-inventory.md)
+
+The 20 earlier planning files and Joby reference matched their original hashes. Phase 14 brings progress to 15 of 16 phases (93.75%). Phase 15 covers final documentation and preservation after approval. Live AI, Atlas, actual toolbar clicks, full screen-reader verification and third-party compatibility remain open. [Limitations and manual checklist](17-remaining-verification-limitations.md)

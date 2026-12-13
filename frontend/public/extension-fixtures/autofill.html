@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Direct autofill fixture</title>
+<main><h1>Direct autofill fixture</h1>
+<form>
+<label>First name <input name="given-name" autocomplete="given-name"></label>
+<label>Last name <input name="surname" value="Keep this"></label>
+<label>Email address <input type="email" name="email" autocomplete="email"></label>
+<label>Phone number <input type="tel" name="phone" autocomplete="tel"></label>
+<label>Current location <input name="location"></label>
+<label>Personal website <input type="url" name="website"></label>
+<label>Years of experience <input type="number" name="years"></label>
+<label>Availability date <input type="date" name="availability"></label>
+<label>Professional summary <textarea name="summary"></textarea></label>
+<label>Preferred work mode <select name="mode"><option value="">Choose</option><option value="remote">Remote</option><option value="hybrid" disabled>Hybrid</option></select></label>
+<label>Work authorization <input name="authorization"></label>
+<label>Accept terms <input type="checkbox" name="terms"></label>
+<label>Contact consent <input type="radio" name="consent"></label>
+<label>Disabled field <input disabled></label>
+<label>Read-only field <input readonly></label>
+<label for="ambiguous">University</label><input id="ambiguous" name="school">
+<label for="ambiguous">Employer</label><input id="ambiguous" name="employer" aria-label="Employer">
+<input placeholder="Postal code">
+<span id="country-label">Country</span><input aria-labelledby="country-label">
+<input>
+<div role="combobox" aria-label="Custom choice" tabindex="0"></div>
+<label>Preferred work mode <select name="ambiguous-mode"><option value="">Choose</option><option value="remote">Remote</option><option value="remote-alt">Remote</option></select></label>
+<input type="hidden" name="hidden">
+<button>Submit (fixture)</button>
+</form></main></html>

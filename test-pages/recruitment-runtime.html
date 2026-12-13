@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Synthetic recruitment runtime</title>
+<main>
+<h1>Software engineer application</h1>
+<form>
+  <fieldset><legend>Personal information</legend>
+    <label>First name <input name="first" autocomplete="given-name"></label>
+    <label>Email address <input name="email" type="email" value="existing@example.test"></label>
+    <label>Phone number <input name="phone" type="tel"></label>
+    <label>Country <select name="country" required>
+      <option value="unset" selected disabled>Select a country</option>
+      <option value="CA">Canada</option><option value="NL">Netherlands</option>
+    </select></label>
+    <label id="city-row" hidden>City <input name="city" autocomplete="address-level2"></label>
+  </fieldset>
+  <fieldset><legend>Education</legend>
+    <label>University <input name="university"></label>
+    <label>Degree <input name="degree"></label>
+  </fieldset>
+  <fieldset><legend>Experience and skills</legend>
+    <label>Current employer <input name="employer"></label>
+    <label>Technical skills <input name="skills"></label>
+    <label>Professional summary <textarea name="summary"></textarea></label>
+    <label>Portfolio URL <input name="portfolio" type="url"></label>
+    <label>Preferred work mode <select name="preset-mode">
+      <option value="onsite" selected>Onsite</option><option value="remote">Remote</option>
+    </select></label>
+    <button type="button" role="combobox" aria-label="Work arrangement" aria-expanded="true" aria-controls="modes">Choose arrangement</button>
+    <div id="modes" role="listbox" aria-label="Work arrangement options">
+      <button type="button" role="option" data-value="remote" aria-selected="false">Remote</button>
+      <button type="button" role="option" data-value="onsite" aria-selected="false">Onsite</button>
+    </div>
+  </fieldset>
+  <label>Age <input name="age" type="number"></label>
+  <label>Professional summary <div id="summary-editable" contenteditable="true" role="textbox" aria-multiline="true"></div></label>
+  <div id="shadow-host"></div>
+  <iframe id="degree-frame" title="Degree in frame" srcdoc="&lt;label&gt;Degree &lt;input name=&quot;iframe-degree&quot;&gt;&lt;/label&gt;"></iframe>
+  <button type="submit">Submit application</button>
+</form>
+</main>
+<script>
+const form = document.querySelector('form');
+const shadow = document.querySelector('#shadow-host').attachShadow({ mode: 'open' });
+shadow.innerHTML = '<label>University <input name="shadow-university"></label>';
+form.elements.country.addEventListener('change', () => {
+  document.querySelector('#city-row').hidden = false;
+});
+const combo = document.querySelector('[role=combobox]');
+document.querySelector('#modes').addEventListener('click', event => {
+  if (!event.target.matches('[role=option]')) return;
+  combo.textContent = event.target.textContent;
+  combo.setAttribute('aria-expanded', 'false');
+  document.querySelector('#modes').remove();
+});
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  form.dataset.submitted = 'yes';
+});
+</script>
+</html>

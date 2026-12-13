@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Synthetic Lever screenshot-form runtime</title>
+<style>
+  body { font: 16px/1.45 system-ui, sans-serif; margin: 2rem auto; max-width: 46rem; color: #1f2328; }
+  section { border: 1px solid #d0d7de; border-radius: 10px; margin: 1rem 0; padding: 1rem 1.25rem; }
+  h1 { font-size: 1.5rem; }
+  .application-question { margin: .8rem 0; }
+  .application-label { display: block; font-weight: 600; margin-bottom: .25rem; }
+  .required { color: #b42318; }
+  input[type=text], input[type=email], input[type=tel], input[type=url], select, textarea {
+    box-sizing: border-box; width: 100%; padding: .5rem; border: 1px solid #8c959f; border-radius: 6px;
+  }
+  [hidden] { display: none !important; }
+</style>
+<main>
+  <h1>Application for Senior Software Engineer</h1>
+  <p>Fictional Lever-style application used only for automated verification.</p>
+  <form id="application-form" novalidate>
+    <section aria-label="Personal information">
+      <div class="application-question" data-qa="question-name">
+        <label class="application-label" id="name-label" for="name">Full name <span class="required" aria-hidden="true">✱</span></label>
+        <input id="name" name="name" type="text" autocomplete="name" aria-labelledby="name-label" required>
+      </div>
+      <div class="application-question" data-qa="question-email">
+        <label class="application-label" id="email-label" for="email">Email <span class="required" aria-hidden="true">✱</span></label>
+        <input id="email" name="email" type="email" autocomplete="email" aria-labelledby="email-label" required>
+      </div>
+      <div class="application-question" data-qa="question-phone">
+        <label class="application-label" id="phone-label" for="phone">Phone <span class="required" aria-hidden="true">✱</span></label>
+        <input id="phone" name="phone" type="tel" autocomplete="tel" aria-labelledby="phone-label" required>
+      </div>
+      <div class="application-question" data-qa="question-location">
+        <label class="application-label" for="current-location">Current location</label>
+        <input id="current-location" name="currentLocation" type="text">
+      </div>
+      <div class="application-question" data-qa="question-company">
+        <label class="application-label" for="current-company">Current company</label>
+        <input id="current-company" name="currentCompany" type="text">
+      </div>
+      <div class="application-question" data-qa="question-title" id="current-title-row" hidden>
+        <label class="application-label" for="current-title">Current job title</label>
+        <input id="current-title" name="currentTitle" type="text">
+      </div>
+    </section>
+
+    <section aria-label="Links">
+      <div class="application-question" data-qa="question-linkedin">
+        <label class="application-label" for="linkedin">LinkedIn URL</label>
+        <input id="linkedin" name="linkedIn" type="url" value="https://example.test/network">
+      </div>
+      <div class="application-question" data-qa="question-github">
+        <label class="application-label" for="github">GitHub URL</label>
+        <input id="github" name="github" type="url" value="https://example.test/code">
+      </div>
+      <div class="application-question" data-qa="question-website">
+        <label class="application-label" for="other-website">Other website</label>
+        <input id="other-website" name="otherWebsite" type="url" value="https://example.test/work">
+      </div>
+    </section>
+
+    <section aria-label="Application details">
+      <div class="application-question" data-qa="question-preferred-location">
+        <label class="application-label" for="preferred-location">Job location</label>
+        <select id="preferred-location" name="preferredLocation">
+          <option value="">Select a location</option>
+          <option>Toronto</option>
+          <option>Ottawa</option>
+        </select>
+      </div>
+      <div class="application-question" data-qa="question-opportunity">
+        <label class="application-label" for="opportunity">Opportunity Location Id</label>
+        <input id="opportunity" name="opportunityLocationId" type="text">
+      </div>
+      <div class="application-question" data-qa="question-headline">
+        <label class="application-label" for="headline">Professional headline</label>
+        <input id="headline" name="headline" type="text">
+      </div>
+      <div class="application-question" data-qa="question-first-name">
+        <label class="application-label" for="prefilled">First name</label>
+        <input id="prefilled" name="prefilled" type="text" value="Already entered">
+      </div>
+      <div class="application-question" data-qa="question-disabled">
+        <label class="application-label" for="disabled-phone">Phone number</label>
+        <input id="disabled-phone" name="disabledPhone" type="tel" disabled>
+      </div>
+      <div class="application-question" data-qa="question-readonly">
+        <label class="application-label" for="readonly-location">Current location</label>
+        <input id="readonly-location" name="readOnlyLocation" type="text" readonly>
+      </div>
+      <div class="application-question" data-qa="question-age">
+        <label class="application-label" for="age">Age</label>
+        <input id="age" name="age" type="number">
+      </div>
+      <div class="application-question" data-qa="question-resume">
+        <label class="application-label" for="resume">Upload résumé</label>
+        <input id="resume" name="resume" type="file">
+      </div>
+      <div class="application-question" data-qa="question-duplicate">
+        <label for="duplicate-email">Email</label><label for="duplicate-email">A different label</label>
+        <input id="duplicate-email" type="email">
+      </div>
+      <div role="combobox" aria-label="Other locations">Closed widget</div>
+      <fieldset>
+        <legend>Work authorization</legend>
+        <label><input type="radio" name="authorization" value="yes"> Yes</label>
+        <label><input type="radio" name="authorization" value="no"> No</label>
+      </fieldset>
+    </section>
+
+    <button type="submit">Submit application</button>
+  </form>
+</main>
+<script>
+  const form = document.querySelector('#application-form');
+  form.elements.currentCompany.addEventListener('input', () => {
+    document.querySelector('#current-title-row').hidden = false;
+  });
+  for (let i = 0; i < 24; i++) {
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'trackingField' + i;
+    hidden.value = 'metadata-' + i;
+    form.append(hidden);
+  }
+  form.addEventListener('submit', event => { event.preventDefault(); form.dataset.submitted = 'yes'; });
+</script>
+</html>

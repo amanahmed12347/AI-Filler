@@ -1,0 +1,5 @@
+# Private file storage
+
+The storage adapter uses the existing PRIVATE_STORAGE_DIR variable (default .private at the project root). Photo files are isolated by a hash of the database host and database name and stored in a dedicated photos directory. Use a user-controlled directory outside the frontend tree. File ownership and access rely on the local OS account and its filesystem ACL. Where supported, newly created directories and files use 0700 and 0600 modes.
+
+An opaque random 32-character identifier replaces the user filename. The adapter rejects path separators and traversal by accepting only generated identifiers. It checks directory ancestry, canonical paths, regular files, and rejects symlinks, junctions and hard links. It creates files exclusively via temporary entries, flushes and promotes them by rename. Reads are bounded and check the opened identity against the file inspected. The adapter offers existence checks, idempotent removal for missing files and stale staging cleanup. Express serves only the authorized photo handler, with no static directory mapping.

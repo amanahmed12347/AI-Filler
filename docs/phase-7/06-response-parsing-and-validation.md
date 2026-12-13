@@ -1,0 +1,5 @@
+# Response parsing and validation
+
+The common provider service parses one JSON object and enforces response-size and completion rules. The resume parser rejects unknown keys, wrong nested structure, oversized values, invalid application fields, and unsupported or missing evidence. Evidence is quoted from the exact approved text. Each meaningful value must appear in an evidence span after case and whitespace normalization, with token boundaries and explicit markers for current-status true. Dates or quantities that cannot be supported literally are omitted or rejected. This conservative check can miss correctly inferred or differently formatted facts and does not prove that nearby values belong to the same entity.
+
+Basic null or empty candidates are omitted. Structured optional null values are preserved where accepted by models. Duplicate identities inside the draft keep the first row and warn. A valid empty result produces NO_EXTRACTABLE_FIELDS. Unsupported, malformed or ungrounded provider output returns 502 without provider text. User edits are independently validated and return 422 if invalid.
