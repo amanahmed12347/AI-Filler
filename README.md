@@ -5,7 +5,7 @@ AI Filler is a local MERN workspace and Chrome extension for job applications. S
 ## Project at a glance
 
 - **Purpose:** Fill supported job application fields from a saved profile while keeping the user in control of review and submission.
-- **Public implementation:** React, Node.js, Express, MongoDB, and a Chrome extension. The extension checks that a filled value stayed in the form and reports which fields were verified.
+- **Public implementation:** React, Django REST Framework, MongoDB, and a Chrome extension. The extension checks that a filled value stayed in the form and reports which fields were verified.
 - **Try it:** View the [demo screenshots](#screenshots), follow the [local setup](#run-locally), or run the [test and build checks](#verify).
 
 ## Screenshots
@@ -35,10 +35,11 @@ Direct autofill works locally without AI credentials. The optional Gemini and Op
 
 ## Run locally
 
-Install Node.js 24, npm and MongoDB Community Server. From the project root, run:
+Install Python 3.13, Node.js 24, npm and MongoDB Community Server. From the project root, run:
 
 ```powershell
-npm --prefix backend ci
+python -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
 if (!(Test-Path backend/.env)) {
   Copy-Item -LiteralPath backend/.env.example -Destination backend/.env
@@ -53,8 +54,7 @@ mongod --dbpath .local/mongo-data --bind_ip 127.0.0.1 --port 27018 --replSet aiF
 ```
 
 ```powershell
-npm --prefix backend run mongo -- init
-npm --prefix backend start
+backend/.venv/Scripts/python backend/manage.py runserver 127.0.0.1:8082
 ```
 
 ```powershell
@@ -66,7 +66,7 @@ Open the [local workspace](http://127.0.0.1:5173/). In Chrome, go to Extensions,
 ## Verify
 
 ```powershell
-npm --prefix backend test
+backend/.venv/Scripts/python backend/manage.py check
 npm --prefix frontend test
 npm --prefix frontend run build
 node --test chrome-extension/tests/foundation.test.mjs chrome-extension/tests/operation.test.mjs
