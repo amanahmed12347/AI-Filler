@@ -34,6 +34,8 @@ class EnvelopeAPIView(APIView):
         )
 
     def head(self, request, *args, **kwargs):
+        if not hasattr(self, "get"):
+            return self.http_method_not_allowed(request, *args, **kwargs)
         return self.get(request, *args, **kwargs)
 
     def options(self, request, *args, **kwargs):
