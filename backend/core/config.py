@@ -83,7 +83,7 @@ def _validate_mongo_uri(value: str, env: dict[str, str], environment: str) -> st
 
     if not value.startswith("mongodb://"):
         raise ValueError("MONGODB_URI must be a MongoDB connection string.")
-    if _value(env, "MONGODB_ALLOW_REMOTE").lower() == "true":
+    if (_value(env, "MONGODB_ALLOW_REMOTE") or "").lower() == "true":
         parsed = urlparse(value)
         if not parsed.hostname or not parsed.path.strip("/") or not parsed.query:
             raise ValueError("MONGODB_URI must name a database and replica set.")
