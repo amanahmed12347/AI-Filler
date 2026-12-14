@@ -28,3 +28,11 @@ test-results/
 playwright-report/
 *.pid
 *.tmp
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+staticfiles/
