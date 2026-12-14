@@ -15,6 +15,7 @@ storage-data/
 /backend/dump/
 /backend/resumes/*
 !/backend/resumes/
+!/backend/resumes/**
 /backend/photos/*
 !/backend/photos/
 credentials/
