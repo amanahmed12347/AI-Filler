@@ -2,6 +2,12 @@
 
 AI Filler is a local MERN workspace and Chrome extension for job applications. Save your profile, education, experience, skills, projects and preferences in the workspace. The extension uses those saved details to fill supported fields on a page you authorize.
 
+## Project at a glance
+
+- **Purpose:** Fill supported job application fields from a saved profile while keeping the user in control of review and submission.
+- **Public implementation:** React, Node.js, Express, MongoDB, and a Chrome extension. The extension checks that a filled value stayed in the form and reports which fields were verified.
+- **Try it:** View the [demo screenshots](#screenshots), follow the [local setup](#run-locally), or run the [test and build checks](#verify).
+
 ## Screenshots
 
 These images come from local test runs with fictional profiles and synthetic forms.
