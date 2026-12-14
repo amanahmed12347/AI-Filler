@@ -33,6 +33,9 @@ class EnvelopeAPIView(APIView):
             headers={"Allow": self._allowed_methods()},
         )
 
+    def head(self, request, *args, **kwargs):
+        return self.get(request, *args, **kwargs)
+
     def options(self, request, *args, **kwargs):
         return self.http_method_not_allowed(request, *args, **kwargs)
 
