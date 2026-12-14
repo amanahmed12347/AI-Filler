@@ -13,8 +13,10 @@ storage-data/
 /photos/
 /backend/data/
 /backend/dump/
-/backend/resumes/
-/backend/photos/
+/backend/resumes/*
+!/backend/resumes/
+/backend/photos/*
+!/backend/photos/
 credentials/
 secrets/
 *.pem
