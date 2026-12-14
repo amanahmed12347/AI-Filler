@@ -57,6 +57,11 @@ def respond(
     return response
 
 
-def send(status: int, message: str, data: Any, version: int | None = None) -> JsonResponse:
+def send(
+    status: int,
+    message: str,
+    data: Any = _MISSING,
+    version: int | None = None,
+) -> JsonResponse:
     headers = {"ETag": f'"{version}"'} if version is not None else None
     return respond(status, message, data, headers=headers)

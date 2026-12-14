@@ -16,7 +16,7 @@ class EnvelopeAPIView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
 
-    def http_method_not_allowed(self, request, *args, **kwargs):
+    def _allowed_methods(self):
         allowed = []
         for method in ("get", "post", "put", "delete", "patch"):
             if hasattr(self, method):
@@ -24,7 +24,17 @@ class EnvelopeAPIView(APIView):
                 if method == "get":
                     allowed.append("HEAD")
         allowed.append("OPTIONS")
-        return respond(status.HTTP_405_METHOD_NOT_ALLOWED, "Method not allowed.", headers={"Allow": ", ".join(allowed)})
+        return ", ".join(allowed)
+
+    def http_method_not_allowed(self, request, *args, **kwargs):
+        return respond(
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+            "Method not allowed.",
+            headers={"Allow": self._allowed_methods()},
+        )
+
+    def options(self, request, *args, **kwargs):
+        return self.http_method_not_allowed(request, *args, **kwargs)
 
 
 class HealthView(EnvelopeAPIView):
