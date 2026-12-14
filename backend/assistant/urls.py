@@ -1,0 +1,2 @@
+"""Assistant API routes."""
+urlpatterns = []

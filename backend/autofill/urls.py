@@ -1,0 +1,2 @@
+"""Autofill API routes."""
+urlpatterns = []
