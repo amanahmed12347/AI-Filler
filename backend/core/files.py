@@ -67,7 +67,7 @@ def create_private_files(config, kind: str):
     def read(key: str, max_bytes: int) -> bytes:
         path = locate(key)
         before = stat_file(path)
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0)
         descriptor = os.open(path, flags)
         try:
             opened = os.fstat(descriptor)
