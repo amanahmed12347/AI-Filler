@@ -1,7 +1,8 @@
 """MongoDB transaction helper matching the original read/write concerns."""
 from __future__ import annotations
 
-from pymongo import ReadConcern, WriteConcern
+from pymongo.read_concern import ReadConcern
+from pymongo.write_concern import WriteConcern
 
 from core.mongo import get_state
 
