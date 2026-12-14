@@ -1,0 +1,12 @@
+Django==5.2.20
+djangorestframework==3.16.1
+pymongo==4.20.3
+dnspython==2.9.2
+python-dotenv==1.2.4
+Pillow==12.3.0
+pypdf==6.21.4
+python-docx==1.2.0
+requests==2.34.2
+regex==2026.12.10
+gunicorn==23.0.0
+tzdata==2026.6
